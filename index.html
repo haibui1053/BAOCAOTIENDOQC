@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Báo Cáo Tiến Độ Sản Xuất QC</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0f2547',
+              800: '#163561',
+              700: '#1e447b',
+              600: '#27569a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tùy chỉnh thanh trượt slider to, dễ kéo trên điện thoại */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #163561;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 37, 71, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #163561;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 37, 71, 0.35);
+      cursor: pointer;
+    }
+    /* Tối ưu vùng chạm và ngăn cuộn ngang */
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hiệu ứng thông báo toast */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans pb-10">
+
+  <!-- Header -->
+  <header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white">
+          <i class="fa-solid fa-clipboard-check text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Báo Cáo Tiến Độ QC</h1>
+          <p class="text-xs text-slate-300">Nhập nhanh &bull; Copy gửi Zalo / Teams</p>
+        </div>
+      </div>
+      <span id="saveIndicator" class="text-[11px] bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2.5 py-1 rounded-full font-medium">
+        <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đã lưu
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- Section 1: Thông tin chung -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h2 class="text-sm font-bold text-navy-900 uppercase tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-circle-info text-navy-700"></i>
+          Thông tin đơn hàng
+        </h2>
+        <button id="btnLoadSample" type="button" class="text-xs font-medium text-navy-700 hover:text-navy-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Nạp mẫu
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- QC -->
+        <div>
+          <label for="qc" class="block text-xs font-semibold text-slate-600 mb-1">
+            QC <span class="font-normal text-slate-400">(Nhân viên kiểm)</span>
+          </label>
+          <input id="qc" type="text" placeholder="BENNY(BÌNH)"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none transition" />
+        </div>
+
+        <!-- Factory -->
+        <div>
+          <label for="factory" class="block text-xs font-semibold text-slate-600 mb-1">
+            Factory <span class="font-normal text-slate-400">(Nhà máy)</span>
+          </label>
+          <input id="factory" type="text" placeholder="BBP"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none transition" />
+        </div>
+
+        <!-- Linon PO -->
+        <div>
+          <label for="linonPo" class="block text-xs font-semibold text-slate-600 mb-1">
+            Linon PO
+          </label>
+          <input id="linonPo" type="text" inputmode="text" placeholder="50320"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none transition" />
+        </div>
+
+        <!-- Customer PO -->
+        <div>
+          <label for="customerPo" class="block text-xs font-semibold text-slate-600 mb-1">
+            Customer PO <span class="font-normal text-slate-400">(Có thể bỏ trống)</span>
+          </label>
+          <input id="customerPo" type="text" placeholder="Nhập Customer PO..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none transition" />
+        </div>
+      </div>
+
+      <!-- Item# -->
+      <div>
+        <label for="items" class="block text-xs font-semibold text-slate-600 mb-1">
+          Item# <span class="font-normal text-slate-400">(Mã sản phẩm)</span>
+        </label>
+        <textarea id="items" rows="2" placeholder="26M8000EZT. 26M8004EZTXL. 26M8001EZF. 26M8003EZK"
+          class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none transition resize-y"></textarea>
+      </div>
+    </section>
+
+    <!-- Section 2: Tiến độ sản xuất (%) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h2 class="text-sm font-bold text-navy-900 uppercase tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-bars-progress text-navy-700"></i>
+          Tiến độ sản xuất (%)
+        </h2>
+        <span class="text-xs font-semibold text-navy-800 bg-navy-900/10 px-2.5 py-1 rounded-full">
+          TB: <span id="avgProgress">64</span>%
+        </span>
+      </div>
+
+      <!-- Container render các dòng tiến độ -->
+      <div id="progressContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- Section 3: Khung Preview văn bản chuẩn -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-navy-900 uppercase tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-file-lines text-navy-700"></i>
+          Xem trước báo cáo
+        </h2>
+        <span class="text-[11px] text-slate-500">Cập nhật tự động</span>
+      </div>
+
+      <pre id="previewBox" class="w-full rounded-xl bg-slate-900 text-slate-100 p-3.5 text-xs sm:text-sm font-mono whitespace-pre-wrap break-words leading-relaxed border border-slate-800 select-all"></pre>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button id="btnCopy" type="button"
+          class="w-full bg-navy-900 hover:bg-navy-800 active:scale-[0.98] text-white font-semibold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition">
+          <i class="fa-regular fa-copy text-lg"></i>
+          <span>Copy báo cáo</span>
+        </button>
+
+        <button id="btnSaveHistory" type="button"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition">
+          <i class="fa-solid fa-clock-rotate-left text-base"></i>
+          <span>Lưu vào lịch sử</span>
+        </button>
+      </div>
+
+      <!-- Reset Options -->
+      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input id="keepQcFactory" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-navy-900 focus:ring-navy-700" />
+          <span>Giữ lại tên QC &amp; Factory khi xóa trắng</span>
+        </label>
+        <button id="btnReset" type="button"
+          class="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3.5 py-2 rounded-xl transition">
+          <i class="fa-solid fa-rotate-left"></i>
+          Xóa trắng / Nhập mới
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 4: Lịch sử báo cáo gần nhất -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h2 class="text-sm font-bold text-navy-900 uppercase tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-history text-navy-700"></i>
+          Lịch sử gần nhất (<span id="historyCount">0</span>)
+        </h2>
+        <button id="btnClearHistory" type="button" class="text-xs font-medium text-slate-400 hover:text-rose-600 transition">
+          Xóa tất cả
+        </button>
+      </div>
+      <div id="historyList" class="space-y-2.5 text-xs text-slate-500">
+        <p class="text-center py-3">Chưa có báo cáo nào được lưu.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Message -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-xl text-sm font-medium flex items-center gap-2 whitespace-nowrap">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastText">Đã copy báo cáo!</span>
+  </div>
+
+  <!-- Confirm Modal (thay thế confirm() mặc định) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">Xác nhận xóa trắng?</h3>
+          <p id="modalMessage" class="text-xs text-slate-600 mt-1">Các trường PO, Item# và tiến độ % sẽ được đặt lại.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Hủy</button>
+        <button id="modalConfirm" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Khóa lưu trữ LocalStorage
+      const STORAGE_KEY_STATE = 'qc_report_current_state_v1';
+      const STORAGE_KEY_HISTORY = 'qc_report_history_v1';
+      const MAX_HISTORY = 10;
+
+      // Dữ liệu mẫu mặc định đúng theo yêu cầu gốc
+      const DEFAULT_DATA = {
+        qc: 'BENNY(BÌNH)',
+        factory: 'BBP',
+        linonPo: '50320',
+        customerPo: '',
+        items: '26M8000EZT. 26M8004EZTXL. 26M8001EZF. 26M8003EZK',
+        materialCutting: 100,
+        whiteBody: 100,
+        assembly: 20,
+        finishing: 100,
+        packing: 0,
+      };
+
+      // Cấu hình các công đoạn tiến độ
+      const STAGES = [
+        { key: 'materialCutting', label: 'Material cutting', vi: 'Cắt phôi / Vật tư' },
+        { key: 'whiteBody', label: 'White body', vi: 'Hàng mộc / Thân trắng' },
+        { key: 'assembly', label: 'Assembly', vi: 'Lắp ráp' },
+        { key: 'finishing', label: 'Finishing', vi: 'Hoàn thiện / Sơn' },
+        { key: 'packing', label: 'Packing', vi: 'Đóng gói' },
+      ];
+
+      // DOM Elements
+      const elQc = document.getElementById('qc');
+      const elFactory = document.getElementById('factory');
+      const elLinonPo = document.getElementById('linonPo');
+      const elCustomerPo = document.getElementById('customerPo');
+      const elItems = document.getElementById('items');
+      const elProgressContainer = document.getElementById('progressContainer');
+      const elAvgProgress = document.getElementById('avgProgress');
+      const elPreviewBox = document.getElementById('previewBox');
+      const elKeepQcFactory = document.getElementById('keepQcFactory');
+      const elHistoryList = document.getElementById('historyList');
+      const elHistoryCount = document.getElementById('historyCount');
+      const elSaveIndicator = document.getElementById('saveIndicator');
+
+      // Toast
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastText').textContent = message;
+        toast.classList.remove('hidden', 'toast-anim');
+        void toast.offsetWidth; // trigger reflow
+        toast.classList.add('toast-anim');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      // Modal confirm tùy chỉnh
+      let modalCallback = null;
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        document.getElementById('confirmModal').classList.remove('hidden');
+        modalCallback = onConfirm;
+      }
+      document.getElementById('modalCancel').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        modalCallback = null;
+      });
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (typeof modalCallback === 'function') modalCallback();
+        modalCallback = null;
+      });
+
+      // Giới hạn số từ 0-100
+      function clampPercent(val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n)) return 0;
+        return Math.min(100, Math.max(0, n));
+      }
+
+      // Màu sắc thanh tiến độ theo mức %
+      function getStageColor(val) {
+        if (val >= 100) return '#059669'; // Xanh lá
+        if (val >= 50) return '#2563eb';  // Xanh dương
+        if (val > 0) return '#d97706';    // Cam
+        return '#94a3b8';                 // Xám
+      }
+
+      // Render các thanh trượt & ô nhập %
+      function buildProgressInputs() {
+        elProgressContainer.innerHTML = '';
+        STAGES.forEach((stage) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'space-y-1.5';
+          wrapper.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-semibold text-slate-800">${stage.label}</span>
+                <span class="text-xs text-slate-400 ml-1">(${stage.vi})</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input id="num_${stage.key}" type="number" min="0" max="100" inputmode="numeric"
+                  class="w-16 text-center rounded-lg border border-slate-300 bg-slate-50 py-1.5 text-sm font-bold text-navy-900 focus:bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none" />
+                <span class="text-sm font-semibold text-slate-500">%</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="range_${stage.key}" type="range" min="0" max="100" step="5" class="w-full" />
+            </div>
+            <div class="flex items-center justify-between gap-1.5 pt-0.5">
+              ${[0, 20, 50, 80, 100].map(preset => `
+                <button type="button" data-stage="${stage.key}" data-val="${preset}"
+                  class="preset-btn flex-1 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                  ${preset}%
+                </button>
+              `).join('')}
+            </div>
+          `;
+          elProgressContainer.appendChild(wrapper);
+
+          const numInput = document.getElementById(`num_${stage.key}`);
+          const rangeInput = document.getElementById(`range_${stage.key}`);
+
+          numInput.addEventListener('input', () => {
+            const val = clampPercent(numInput.value);
+            rangeInput.value = val;
+            updateSliderTrack(rangeInput, val);
+            onDataChange();
+          });
+
+          numInput.addEventListener('blur', () => {
+            numInput.value = clampPercent(numInput.value);
+          });
+
+          rangeInput.addEventListener('input', () => {
+            const val = clampPercent(rangeInput.value);
+            numInput.value = val;
+            updateSliderTrack(rangeInput, val);
+            onDataChange();
+          });
+        });
+
+        // Gán sự kiện cho các nút chọn nhanh %
+        elProgressContainer.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const stageKey = btn.dataset.stage;
+            const val = clampPercent(btn.dataset.val);
+            const numInput = document.getElementById(`num_${stageKey}`);
+            const rangeInput = document.getElementById(`range_${stageKey}`);
+            numInput.value = val;
+            rangeInput.value = val;
+            updateSliderTrack(rangeInput, val);
+            onDataChange();
+          });
+        });
+      }
+
+      function updateSliderTrack(rangeInput, val) {
+        const color = getStageColor(val);
+        rangeInput.style.background = `linear-gradient(to right, ${color} 0%, ${color} ${val}%, #e2e8f0 ${val}%, #e2e8f0 100%)`;
+      }
+
+      // Đọc dữ liệu hiện tại từ form
+      function getFormData() {
+        const data = {
+          qc: elQc.value,
+          factory: elFactory.value,
+          linonPo: elLinonPo.value,
+          customerPo: elCustomerPo.value,
+          items: elItems.value,
+        };
+        STAGES.forEach((s) => {
+          data[s.key] = clampPercent(document.getElementById(`num_${s.key}`).value);
+        });
+        return data;
+      }
+
+      // Điền dữ liệu vào form
+      function setFormData(data) {
+        elQc.value = data.qc ?? '';
+        elFactory.value = data.factory ?? '';
+        elLinonPo.value = data.linonPo ?? '';
+        elCustomerPo.value = data.customerPo ?? '';
+        elItems.value = data.items ?? '';
+        STAGES.forEach((s) => {
+          const val = clampPercent(data[s.key]);
+          const numInput = document.getElementById(`num_${s.key}`);
+          const rangeInput = document.getElementById(`range_${s.key}`);
+          numInput.value = val;
+          rangeInput.value = val;
+          updateSliderTrack(rangeInput, val);
+        });
+        renderPreview();
+      }
+
+      // Tạo chuỗi văn bản ĐÚNG CHÍNH XÁC khoảng trắng và dấu hai chấm theo mẫu gốc
+      function formatReport(d) {
+        return [
+          `QC: ${d.qc} `,
+          `Factory: ${d.factory}`,
+          `Linon PO:${d.linonPo}`,
+          `Customer PO:${d.customerPo}`,
+          `Item#${d.items}`,
+          `Material cutting: ${d.materialCutting}%`,
+          `White body : ${d.whiteBody}%`,
+          `Assembly: ${d.assembly}%`,
+          `Finishing:${d.finishing}%`,
+          `Packing:${d.packing}%`,
+        ].join('\n');
+      }
+
+      // Cập nhật khung xem trước và % trung bình
+      function renderPreview() {
+        const d = getFormData();
+        elPreviewBox.textContent = formatReport(d);
+        const avg = Math.round(
+          (d.materialCutting + d.whiteBody + d.assembly + d.finishing + d.packing) / 5
+        );
+        elAvgProgress.textContent = avg;
+      }
+
+      // Lưu trạng thái hiện tại vào LocalStorage
+      function saveCurrentState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(getFormData()));
+          elSaveIndicator.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đã lưu';
+        } catch (e) {
+          console.warn('Không thể lưu LocalStorage:', e);
+        }
+      }
+
+      function onDataChange() {
+        renderPreview();
+        saveCurrentState();
+      }
+
+      // Copy text an toàn (hỗ trợ cả iFrame / mobile)
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast('Đã copy báo cáo! Dán ngay vào Zalo / Teams');
+            return true;
+          }
+        } catch (err) {
+          console.warn('execCommand copy lỗi:', err);
+        }
+        showToast('Không thể tự động copy, vui lòng chọn khung xem trước.');
+        return false;
+      }
+
+      // Quản lý lịch sử
+      function getHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
+        } catch (e) {
+          console.warn('Không thể lưu lịch sử:', e);
+        }
+      }
+
+      function addCurrentToHistory() {
+        const data = getFormData();
+        const history = getHistory();
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) +
+          ' ' + now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+
+        history.unshift({
+          id: Date.now(),
+          time: timeStr,
+          data,
+          text: formatReport(data),
+        });
+
+        saveHistory(history.slice(0, MAX_HISTORY));
+        renderHistory();
+        showToast('Đã lưu báo cáo vào lịch sử');
+      }
+
+      function renderHistory() {
+        const list = getHistory();
+        elHistoryCount.textContent = list.length;
+
+        if (list.length === 0) {
+          elHistoryList.innerHTML = '<p class="text-center py-3 text-slate-400">Chưa có báo cáo nào được lưu.</p>';
+          return;
+        }
+
+        elHistoryList.innerHTML = list.map((item) => {
+          const po = item.data.linonPo || 'Chưa có PO';
+          const fac = item.data.factory || '-';
+          const pack = item.data.packing ?? 0;
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-bold text-navy-900">PO: ${escapeHtml(po)}</span>
+                  <span class="mx-1.5 text-slate-300">|</span>
+                  <span class="font-medium text-slate-600">${escapeHtml(fac)}</span>
+                  <span class="mx-1.5 text-slate-300">|</span>
+                  <span class="text-emerald-700 font-semibold">Packing: ${pack}%</span>
+                </div>
+                <span class="text-[11px] text-slate-400 shrink-0">${item.time}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="load" data-id="${item.id}"
+                  class="flex-1 py-1.5 px-2.5 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition">
+                  <i class="fa-solid fa-arrow-up-from-bracket mr-1"></i>Nạp lại
+                </button>
+                <button type="button" data-action="copy" data-id="${item.id}"
+                  class="flex-1 py-1.5 px-2.5 rounded-lg bg-navy-900 text-white font-semibold hover:bg-navy-800 transition">
+                  <i class="fa-regular fa-copy mr-1"></i>Copy
+                </button>
+                <button type="button" data-action="delete" data-id="${item.id}" aria-label="Xóa"
+                  class="py-1.5 px-2.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Events trên từng item lịch sử
+        elHistoryList.querySelectorAll('button[data-action]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.id);
+            const action = btn.dataset.action;
+            const currentList = getHistory();
+            const found = currentList.find((x) => x.id === id);
+            if (!found) return;
+
+            if (action === 'load') {
+              setFormData(found.data);
+              saveCurrentState();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              showToast('Đã nạp lại báo cáo');
+            } else if (action === 'copy') {
+              copyTextToClipboard(found.text);
+            } else if (action === 'delete') {
+              saveHistory(currentList.filter((x) => x.id !== id));
+              renderHistory();
+              showToast('Đã xóa mục khỏi lịch sử');
+            }
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Gắn sự kiện cho các trường text
+      [elQc, elFactory, elLinonPo, elCustomerPo, elItems].forEach((el) => {
+        el.addEventListener('input', onDataChange);
+      });
+
+      // Nút Copy báo cáo
+      document.getElementById('btnCopy').addEventListener('click', () => {
+        const text = formatReport(getFormData());
+        copyTextToClipboard(text);
+      });
+
+      // Nút Lưu vào lịch sử
+      document.getElementById('btnSaveHistory').addEventListener('click', addCurrentToHistory);
+
+      // Nút Nạp mẫu
+      document.getElementById('btnLoadSample').addEventListener('click', () => {
+        setFormData(DEFAULT_DATA);
+        saveCurrentState();
+        showToast('Đã nạp dữ liệu mẫu');
+      });
+
+      // Nút Xóa trắng / Nhập mới
+      document.getElementById('btnReset').addEventListener('click', () => {
+        const keep = elKeepQcFactory.checked;
+        const msg = keep
+          ? 'Các trường PO, Item# và tiến độ % sẽ đặt lại về trống/0%. Tên QC và Factory sẽ được giữ lại.'
+          : 'Tất cả các trường thông tin và tiến độ % sẽ được xóa trắng.';
+        openConfirm('Xóa trắng / Nhập mới?', msg, () => {
+          const current = getFormData();
+          setFormData({
+            qc: keep ? current.qc : '',
+            factory: keep ? current.factory : '',
+            linonPo: '',
+            customerPo: '',
+            items: '',
+            materialCutting: 0,
+            whiteBody: 0,
+            assembly: 0,
+            finishing: 0,
+            packing: 0,
+          });
+          saveCurrentState();
+          showToast('Đã làm mới biểu mẫu');
+        });
+      });
+
+      // Nút Xóa tất cả lịch sử
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        if (getHistory().length === 0) return;
+        openConfirm('Xóa toàn bộ lịch sử?', 'Hành động này sẽ xóa tất cả các báo cáo đã lưu trên thiết bị.', () => {
+          saveHistory([]);
+          renderHistory();
+          showToast('Đã xóa toàn bộ lịch sử');
+        });
+      });
+
+      // Khởi tạo ứng dụng
+      buildProgressInputs();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_STATE);
+        setFormData(saved ? JSON.parse(saved) : DEFAULT_DATA);
+      } catch {
+        setFormData(DEFAULT_DATA);
+      }
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
